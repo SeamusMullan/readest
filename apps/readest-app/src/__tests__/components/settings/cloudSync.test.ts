@@ -18,7 +18,12 @@ import {
 import { publishConnectionForget } from '@/services/sync/replicaSettingsSync';
 import { useSettingsStore } from '@/store/settingsStore';
 import { broadcastGlobalSettings } from '@/utils/settingsSync';
-import { CLOUD_SYNC_REQUIRES_PREMIUM, isCloudSyncAllowed, isCloudSyncInPlan } from '@/utils/access';
+import {
+  CLOUD_SYNC_REQUIRES_PREMIUM,
+  isCloudSyncAllowed,
+  isCloudSyncInPlan,
+  PURCHASES_ENABLED,
+} from '@/utils/access';
 import type { SystemSettings } from '@/types/settings';
 import type { EnvConfigType } from '@/services/environment';
 
@@ -38,7 +43,7 @@ describe('isCloudSyncInPlan', () => {
 });
 
 describe('isCloudSyncAllowed (premium paywall)', () => {
-  test('third-party cloud sync requires a paid plan', () => {
+  test.skipIf(!PURCHASES_ENABLED)('third-party cloud sync requires a paid plan', () => {
     expect(CLOUD_SYNC_REQUIRES_PREMIUM).toBe(true);
     expect(isCloudSyncAllowed('free', false)).toBe(false);
     expect(isCloudSyncAllowed('plus', false)).toBe(true);
@@ -296,9 +301,12 @@ describe('isCloudSyncAllowed — customization unlock', () => {
     expect(isCloudSyncAllowed('purchase', true)).toBe(true);
   });
 
-  test('does not entitle a storage-only buyer after the grace period', () => {
-    expect(isCloudSyncAllowed('purchase', false)).toBe(false);
-  });
+  test.skipIf(!PURCHASES_ENABLED)(
+    'does not entitle a storage-only buyer after the grace period',
+    () => {
+      expect(isCloudSyncAllowed('purchase', false)).toBe(false);
+    },
+  );
 });
 
 describe('forgetCloudProviderConnection (#7799)', () => {

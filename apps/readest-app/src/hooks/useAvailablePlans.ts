@@ -17,17 +17,20 @@ const IAP_PRODUCT_IDS = [
 ];
 
 interface UseAvailablePlansParams {
+  /** Off where nothing is for sale: no store or plan lookups at all. */
+  enabled?: boolean;
   hasIAP: boolean;
   onError?: (message: string) => void;
 }
 
-export const useAvailablePlans = ({ hasIAP, onError }: UseAvailablePlansParams) => {
+export const useAvailablePlans = ({ enabled = true, hasIAP, onError }: UseAvailablePlansParams) => {
   const [availablePlans, setAvailablePlans] = useState<AvailablePlan[]>([]);
   const [iapAvailable, setIapAvailable] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     const fetchPlans = async () => {
       setLoading(true);
       setError(null);
@@ -55,7 +58,7 @@ export const useAvailablePlans = ({ hasIAP, onError }: UseAvailablePlansParams) 
     };
 
     fetchPlans();
-  }, [hasIAP, onError]);
+  }, [enabled, hasIAP, onError]);
 
   return { availablePlans, iapAvailable, loading, error };
 };

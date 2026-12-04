@@ -5,6 +5,7 @@
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import ProfilePage from '@/app/user/page';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const STRIPE_RETURN = { section: 'gifts', session_id: 'cs_returning' };
 
@@ -170,17 +171,21 @@ it('reopens the redeem view on a reload after a gift link', () => {
 const lastProps = <T,>(fn: ReturnType<typeof vi.fn>) => fn.mock.lastCall?.[0] as T;
 
 it.each([
-  [
-    'the Gift Card tile',
-    'give',
-    () => lastProps<{ onGiftCard: () => void }>(mocks.plansProps).onGiftCard(),
-  ],
+  ...(PURCHASES_ENABLED
+    ? ([
+        [
+          'the Gift Card tile',
+          'give',
+          () => lastProps<{ onGiftCard: () => void }>(mocks.plansProps).onGiftCard(),
+        ],
+      ] as const)
+    : []),
   [
     'Redeem Gift Card',
     'redeem',
     () => lastProps<{ onRedeemGiftCard: () => void }>(mocks.accountProps).onRedeemGiftCard(),
-  ],
-] as const)('%s opens the %s view', (_name, view, open) => {
+  ] as const,
+])('%s opens the %s view', (_name, view, open) => {
   mocks.params = new URLSearchParams();
   render(<ProfilePage />);
   expect(screen.queryByText('gift cards view')).toBeNull();
@@ -195,32 +200,35 @@ it.each([
 
 // The Gift Card tile shows the lowest price and the buy view sells at these,
 // so the page loads them once, from the store on an IAP build.
-it('loads the gift prices once for the Gift Card tile and the buy view', async () => {
-  const PRICES = [
-    {
-      tier: 'plus',
-      productId: 'com.bilingify.readest.giftcard_plus_1y.purchase',
-      price: 4999,
-      currency: 'USD',
-    },
-  ];
-  mocks.fetchGiftPrices.mockResolvedValueOnce(PRICES);
-  mocks.params = new URLSearchParams();
-  render(<ProfilePage />);
+it.skipIf(!PURCHASES_ENABLED)(
+  'loads the gift prices once for the Gift Card tile and the buy view',
+  async () => {
+    const PRICES = [
+      {
+        tier: 'plus',
+        productId: 'com.bilingify.readest.giftcard_plus_1y.purchase',
+        price: 4999,
+        currency: 'USD',
+      },
+    ];
+    mocks.fetchGiftPrices.mockResolvedValueOnce(PRICES);
+    mocks.params = new URLSearchParams();
+    render(<ProfilePage />);
 
-  await waitFor(() =>
-    expect(mocks.plansProps).toHaveBeenLastCalledWith(
-      expect.objectContaining({ giftPrices: PRICES }),
-    ),
-  );
-  act(() => lastProps<{ onGiftCard: () => void }>(mocks.plansProps).onGiftCard());
+    await waitFor(() =>
+      expect(mocks.plansProps).toHaveBeenLastCalledWith(
+        expect.objectContaining({ giftPrices: PRICES }),
+      ),
+    );
+    act(() => lastProps<{ onGiftCard: () => void }>(mocks.plansProps).onGiftCard());
 
-  expect(mocks.sectionProps).toHaveBeenLastCalledWith(
-    expect.objectContaining({ view: 'give', prices: PRICES, useIAP: true }),
-  );
-  expect(mocks.fetchGiftPrices).toHaveBeenCalledTimes(1);
-  expect(mocks.fetchGiftPrices).toHaveBeenCalledWith(true);
-});
+    expect(mocks.sectionProps).toHaveBeenLastCalledWith(
+      expect.objectContaining({ view: 'give', prices: PRICES, useIAP: true }),
+    );
+    expect(mocks.fetchGiftPrices).toHaveBeenCalledTimes(1);
+    expect(mocks.fetchGiftPrices).toHaveBeenCalledWith(true);
+  },
+);
 
 // Owner: "In gift card purchase page, we don't need the user avatar section".
 it.each([
@@ -260,38 +268,44 @@ it('loads the gift info once', async () => {
 
 // Review (CodeRabbit): whether a gift alone sets the plan decides between a
 // new checkout and the billing portal, so the page waits for it.
-it('asks for the gift status before sending a plan holder to the billing portal', async () => {
-  mocks.params = new URLSearchParams();
-  mocks.profilePlan = 'plus';
-  mocks.fetchGiftCards
-    .mockImplementationOnce(() => new Promise(() => {}))
-    .mockResolvedValueOnce({
-      sent: [],
-      received: [],
-      giftPlan: 'plus',
-      giftActiveUntil: '2027-11-26T00:00:00Z',
-      giftOnly: true,
+it.skipIf(!PURCHASES_ENABLED)(
+  'asks for the gift status before sending a plan holder to the billing portal',
+  async () => {
+    mocks.params = new URLSearchParams();
+    mocks.profilePlan = 'plus';
+    mocks.fetchGiftCards
+      .mockImplementationOnce(() => new Promise(() => {}))
+      .mockResolvedValueOnce({
+        sent: [],
+        received: [],
+        giftPlan: 'plus',
+        giftActiveUntil: '2027-11-26T00:00:00Z',
+        giftOnly: true,
+      });
+    mocks.createStripeCheckoutSession.mockResolvedValue({ url: 'https://checkout.stripe.test' });
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    render(<ProfilePage />);
+    // The opening load is in flight and hasn't answered.
+    await waitFor(() => expect(mocks.fetchGiftCards).toHaveBeenCalledTimes(1));
+
+    await act(async () => {
+      await lastProps<{ onSubscribe: (id: string) => Promise<void> }>(mocks.plansProps).onSubscribe(
+        'price_month_pro',
+      );
     });
-  mocks.createStripeCheckoutSession.mockResolvedValue({ url: 'https://checkout.stripe.test' });
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  render(<ProfilePage />);
-  // The opening load is in flight and hasn't answered.
-  await waitFor(() => expect(mocks.fetchGiftCards).toHaveBeenCalledTimes(1));
 
-  await act(async () => {
-    await lastProps<{ onSubscribe: (id: string) => Promise<void> }>(mocks.plansProps).onSubscribe(
+    expect(mocks.fetchGiftCards).toHaveBeenCalledTimes(2);
+    expect(mocks.createStripePortalSession).not.toHaveBeenCalled();
+    expect(mocks.createStripeCheckoutSession).toHaveBeenCalledWith(
       'price_month_pro',
+      'subscription',
     );
-  });
-
-  expect(mocks.fetchGiftCards).toHaveBeenCalledTimes(2);
-  expect(mocks.createStripePortalSession).not.toHaveBeenCalled();
-  expect(mocks.createStripeCheckoutSession).toHaveBeenCalledWith('price_month_pro', 'subscription');
-});
+  },
+);
 
 // Review (CodeRabbit): an older gift-status answer landing after a newer one
 // must not put back a stale "gift only" and send a gift holder to the portal.
-it('keeps the newest gift status when two loads overlap', async () => {
+it.skipIf(!PURCHASES_ENABLED)('keeps the newest gift status when two loads overlap', async () => {
   mocks.params = new URLSearchParams({ section: 'redeem' });
   mocks.profilePlan = 'plus';
   let finishOpening!: (value: unknown) => void;

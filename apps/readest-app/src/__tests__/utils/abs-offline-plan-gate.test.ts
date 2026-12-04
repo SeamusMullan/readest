@@ -5,6 +5,7 @@ import {
   ABS_OFFLINE_REQUIRES_PREMIUM,
   isAbsOfflineAllowed,
   isAbsOfflineInPlan,
+  PURCHASES_ENABLED,
 } from '@/utils/access';
 
 describe('isAbsOfflineInPlan', () => {
@@ -21,7 +22,7 @@ describe('isAbsOfflineInPlan', () => {
 });
 
 describe('isAbsOfflineAllowed (premium paywall)', () => {
-  test('offline Audiobookshelf downloads require a paid plan', () => {
+  test.skipIf(!PURCHASES_ENABLED)('offline Audiobookshelf downloads require a paid plan', () => {
     expect(ABS_OFFLINE_REQUIRES_PREMIUM).toBe(true);
     expect(isAbsOfflineAllowed('free', false)).toBe(false);
     expect(isAbsOfflineAllowed('plus', false)).toBe(true);

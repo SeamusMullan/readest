@@ -5,6 +5,7 @@ import {
   NEARBY_PAIRING_REQUIRES_PREMIUM,
   isNearbyPairingAllowed,
   isNearbyPairingInPlan,
+  PURCHASES_ENABLED,
 } from '@/utils/access';
 
 describe('isNearbyPairingInPlan', () => {
@@ -21,13 +22,16 @@ describe('isNearbyPairingInPlan', () => {
 });
 
 describe('isNearbyPairingAllowed (premium paywall)', () => {
-  test('pairing for confirmation-free drops requires a paid plan', () => {
-    expect(NEARBY_PAIRING_REQUIRES_PREMIUM).toBe(true);
-    expect(isNearbyPairingAllowed('free', false)).toBe(false);
-    expect(isNearbyPairingAllowed('plus', false)).toBe(true);
-    expect(isNearbyPairingAllowed('pro', false)).toBe(true);
-    expect(isNearbyPairingAllowed('purchase', false)).toBe(false);
-  });
+  test.skipIf(!PURCHASES_ENABLED)(
+    'pairing for confirmation-free drops requires a paid plan',
+    () => {
+      expect(NEARBY_PAIRING_REQUIRES_PREMIUM).toBe(true);
+      expect(isNearbyPairingAllowed('free', false)).toBe(false);
+      expect(isNearbyPairingAllowed('plus', false)).toBe(true);
+      expect(isNearbyPairingAllowed('pro', false)).toBe(true);
+      expect(isNearbyPairingAllowed('purchase', false)).toBe(false);
+    },
+  );
 
   test('the Full Customization unlock entitles a free user', () => {
     expect(isNearbyPairingAllowed('free', true)).toBe(true);

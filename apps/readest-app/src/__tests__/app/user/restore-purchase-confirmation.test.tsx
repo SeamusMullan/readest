@@ -2,6 +2,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import ProfilePage from '@/app/user/page';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const mocks = vi.hoisted(() => ({
   customizationPurchased: false,
@@ -77,50 +78,56 @@ afterEach(() => {
   mocks.customizationPurchased = false;
 });
 
-it('refreshes verified restored purchases before showing the account deletion warning', async () => {
-  let finishVerification: (() => void) | undefined;
-  mocks.verifyGoogle.mockResolvedValue(undefined);
-  mocks.verifyApple.mockImplementation(
-    () =>
-      new Promise<void>((resolve) => {
-        finishVerification = resolve;
-      }),
-  );
-  mocks.refresh.mockImplementation(async () => {
-    mocks.customizationPurchased = true;
-    return true;
-  });
-  render(<ProfilePage />);
-
-  fireEvent.click(screen.getByRole('button', { name: 'Restore Purchase' }));
-  await waitFor(() => expect(mocks.verifyApple).toHaveBeenCalledTimes(1));
-  expect(mocks.refresh).not.toHaveBeenCalled();
-  finishVerification!();
-  await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
-
-  fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
-  expect(screen.getByText('This account has a paid plan or purchases.')).toBeTruthy();
-});
-
-it('reports restore failure when refreshed entitlements are unavailable', async () => {
-  mocks.verifyGoogle.mockResolvedValue(undefined);
-  mocks.verifyApple.mockResolvedValue(undefined);
-  mocks.refresh.mockResolvedValue(false);
-  const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
-  try {
-    render(<ProfilePage />);
-    fireEvent.click(screen.getByRole('button', { name: 'Restore Purchase' }));
-    await waitFor(() =>
-      expect(mocks.dispatch).toHaveBeenCalledWith('toast', {
-        type: 'info',
-        message: 'Failed to restore purchases.',
-      }),
+it.skipIf(!PURCHASES_ENABLED)(
+  'refreshes verified restored purchases before showing the account deletion warning',
+  async () => {
+    let finishVerification: (() => void) | undefined;
+    mocks.verifyGoogle.mockResolvedValue(undefined);
+    mocks.verifyApple.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          finishVerification = resolve;
+        }),
     );
-    expect(mocks.dispatch).not.toHaveBeenCalledWith('toast', {
-      type: 'info',
-      message: 'Purchases restored successfully.',
+    mocks.refresh.mockImplementation(async () => {
+      mocks.customizationPurchased = true;
+      return true;
     });
-  } finally {
-    consoleError.mockRestore();
-  }
-});
+    render(<ProfilePage />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restore Purchase' }));
+    await waitFor(() => expect(mocks.verifyApple).toHaveBeenCalledTimes(1));
+    expect(mocks.refresh).not.toHaveBeenCalled();
+    finishVerification!();
+    await waitFor(() => expect(mocks.refresh).toHaveBeenCalledTimes(1));
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete Account' }));
+    expect(screen.getByText('This account has a paid plan or purchases.')).toBeTruthy();
+  },
+);
+
+it.skipIf(!PURCHASES_ENABLED)(
+  'reports restore failure when refreshed entitlements are unavailable',
+  async () => {
+    mocks.verifyGoogle.mockResolvedValue(undefined);
+    mocks.verifyApple.mockResolvedValue(undefined);
+    mocks.refresh.mockResolvedValue(false);
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      render(<ProfilePage />);
+      fireEvent.click(screen.getByRole('button', { name: 'Restore Purchase' }));
+      await waitFor(() =>
+        expect(mocks.dispatch).toHaveBeenCalledWith('toast', {
+          type: 'info',
+          message: 'Failed to restore purchases.',
+        }),
+      );
+      expect(mocks.dispatch).not.toHaveBeenCalledWith('toast', {
+        type: 'info',
+        message: 'Purchases restored successfully.',
+      });
+    } finally {
+      consoleError.mockRestore();
+    }
+  },
+);

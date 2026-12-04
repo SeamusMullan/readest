@@ -10,6 +10,7 @@ import type { TTSVoice, TTSVoicesGroup } from '@/services/tts/types';
 import { TTSUtils } from '@/services/tts/TTSUtils';
 import { canPreviewEngine } from '@/services/tts/voicePreview';
 import { getLanguageName } from '@/utils/lang';
+import { PURCHASES_ENABLED } from '@/utils/access';
 import { getLocale } from '@/utils/misc';
 
 type GenderFilter = 'all' | 'female' | 'male';
@@ -85,7 +86,9 @@ const VoiceList: React.FC<VoiceListProps> = ({
   );
   const effectiveGender = gender === 'all' || hasSelectedGender ? gender : 'all';
   const needle = query.trim().toLowerCase();
+  // With nothing for sale, a voice the plan lacks has nowhere to lead: hide it.
   const matches = (voice: TTSVoice) =>
+    (PURCHASES_ENABLED || !(voice.disabled && voice.tier)) &&
     (effectiveGender === 'all' || voice.gender === effectiveGender) &&
     (!needle ||
       `${nameOf(voice)} ${getVoiceLanguageName(voice.lang)}`.toLowerCase().includes(needle));

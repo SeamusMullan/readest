@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import AccountActions from '@/app/user/components/AccountActions';
 import type { UserPlan } from '@/types/quota';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 vi.mock('@/context/EnvContext', () => ({
   useEnv: () => ({ appService: { hasIAP: false } }),
@@ -189,7 +190,7 @@ describe('gift-only holders', () => {
     expect(screen.queryByRole('button', { name: 'Manage Subscription' })).toBeNull();
   });
 
-  it('keeps Manage Subscription for a paying holder', () => {
+  it.skipIf(!PURCHASES_ENABLED)('keeps Manage Subscription for a paying holder', () => {
     renderActions('plus', false, false);
     expect(screen.getByRole('button', { name: 'Manage Subscription' })).toBeTruthy();
   });

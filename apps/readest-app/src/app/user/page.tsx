@@ -18,6 +18,7 @@ import type { GiftCardsResponse, GiftPrice } from '@/types/gift';
 import { navigateBackFromProfile } from '@/utils/nav';
 import { eventDispatcher } from '@/utils/event';
 import { isTauriAppPlatform } from '@/services/environment';
+import { PURCHASES_ENABLED } from '@/utils/access';
 import { getPlanDetails, shouldUseBillingPortal } from './utils/plan';
 import { Toast } from '@/components/Toast';
 import {
@@ -181,7 +182,7 @@ const ProfilePage = () => {
   const [giftPrices, setGiftPrices] = useState<GiftPrice[]>([]);
   const giftsThroughIAP = appService?.hasIAP;
   useEffect(() => {
-    if (giftsThroughIAP === undefined) return;
+    if (!PURCHASES_ENABLED || giftsThroughIAP === undefined) return;
     let stale = false;
     fetchGiftPrices(giftsThroughIAP)
       .then((next) => {
@@ -194,6 +195,7 @@ const ProfilePage = () => {
   }, [giftsThroughIAP]);
 
   const { availablePlans, iapAvailable } = useAvailablePlans({
+    enabled: PURCHASES_ENABLED,
     hasIAP: appService?.hasIAP || false,
     onError: useCallback(
       (message: string) => {
@@ -530,17 +532,19 @@ const ProfilePage = () => {
                   </div>
                 ) : (
                   <>
-                    <div className='flex flex-col gap-y-8 px-2 sm:px-6'>
-                      <PlansComparison
-                        availablePlans={availablePlans}
-                        userPlan={userProfilePlan}
-                        customizationPurchased={customizationPurchased}
-                        gift={gift}
-                        giftPrices={giftPrices}
-                        onSubscribe={buyThroughIAP ? handleIAPSubscribe : handleStripeSubscribe}
-                        onGiftCard={handleGiftCard}
-                      />
-                    </div>
+                    {PURCHASES_ENABLED && (
+                      <div className='flex flex-col gap-y-8 px-2 sm:px-6'>
+                        <PlansComparison
+                          availablePlans={availablePlans}
+                          userPlan={userProfilePlan}
+                          customizationPurchased={customizationPurchased}
+                          gift={gift}
+                          giftPrices={giftPrices}
+                          onSubscribe={buyThroughIAP ? handleIAPSubscribe : handleStripeSubscribe}
+                          onGiftCard={handleGiftCard}
+                        />
+                      </div>
+                    )}
                     <div className='flex flex-col gap-y-8 px-6'>
                       <AccountActions
                         userEmail={userEmail}
@@ -554,8 +558,10 @@ const ProfilePage = () => {
                         onUpdateEmail={handleUpdateEmail}
                         onConfirmDelete={handleDeleteWithMessage}
                         onConfirmDeleteAllBooks={handleDeleteAllBooksWithMessage}
-                        onRestorePurchase={handleIAPRestorePurchase}
-                        onManageSubscription={handleManageSubscription}
+                        onRestorePurchase={PURCHASES_ENABLED ? handleIAPRestorePurchase : undefined}
+                        onManageSubscription={
+                          PURCHASES_ENABLED ? handleManageSubscription : undefined
+                        }
                         onManageStorage={handleManageStorage}
                         onManageSharedLinks={handleManageSharedLinks}
                         onManageSync={handleManageSync}

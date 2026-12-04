@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { describe, expect, test } from 'vitest';
 
-import { TTS_CACHE_REQUIRES_PREMIUM, isTTSCacheAllowed, isTTSCacheInPlan } from '@/utils/access';
+import {
+  TTS_CACHE_REQUIRES_PREMIUM,
+  isTTSCacheAllowed,
+  isTTSCacheInPlan,
+  PURCHASES_ENABLED,
+} from '@/utils/access';
 
 describe('isTTSCacheInPlan', () => {
   test('any paid plan can use the offline TTS audio cache', () => {
@@ -17,13 +22,16 @@ describe('isTTSCacheInPlan', () => {
 });
 
 describe('isTTSCacheAllowed (premium paywall)', () => {
-  test('downloading TTS audio for offline playback requires a paid plan', () => {
-    expect(TTS_CACHE_REQUIRES_PREMIUM).toBe(true);
-    expect(isTTSCacheAllowed('free', false)).toBe(false);
-    expect(isTTSCacheAllowed('plus', false)).toBe(true);
-    expect(isTTSCacheAllowed('pro', false)).toBe(true);
-    expect(isTTSCacheAllowed('purchase', false)).toBe(false);
-  });
+  test.skipIf(!PURCHASES_ENABLED)(
+    'downloading TTS audio for offline playback requires a paid plan',
+    () => {
+      expect(TTS_CACHE_REQUIRES_PREMIUM).toBe(true);
+      expect(isTTSCacheAllowed('free', false)).toBe(false);
+      expect(isTTSCacheAllowed('plus', false)).toBe(true);
+      expect(isTTSCacheAllowed('pro', false)).toBe(true);
+      expect(isTTSCacheAllowed('purchase', false)).toBe(false);
+    },
+  );
 });
 
 // Premium is now the plan OR an outright Full Customization purchase.
@@ -36,7 +44,10 @@ describe('isTTSCacheAllowed — customization unlock', () => {
     expect(isTTSCacheAllowed('purchase', true)).toBe(true);
   });
 
-  test('does not entitle a storage-only buyer after the grace period', () => {
-    expect(isTTSCacheAllowed('purchase', false)).toBe(false);
-  });
+  test.skipIf(!PURCHASES_ENABLED)(
+    'does not entitle a storage-only buyer after the grace period',
+    () => {
+      expect(isTTSCacheAllowed('purchase', false)).toBe(false);
+    },
+  );
 });
