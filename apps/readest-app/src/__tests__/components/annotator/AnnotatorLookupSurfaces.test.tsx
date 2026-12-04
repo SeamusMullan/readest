@@ -437,6 +437,7 @@ vi.mock('@/app/reader/components/annotator/ProofreadPopup', () => ({
 import Annotator from '@/app/reader/components/annotator/Annotator';
 import { useXRayStore } from '@/services/xray/xrayService';
 import { useDictionaryDockStore } from '@/store/dictionaryDockStore';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const selectText = async (text = 'selected text') => {
   // The selection effect needs the book's grid cell to measure against.
@@ -600,9 +601,9 @@ describe('the Context Dictionary tool (#7497)', () => {
     expect(screen.getByTestId('dictionary-surface').dataset['contextOnly']).toBe('false');
   });
 
-  test.each([
+  test.each<[string, () => unknown]>([
     ['an OpenAI-compatible translator', () => (h.contextTranslator = undefined)],
-    ['premium', () => (h.token = null)],
+    ...(PURCHASES_ENABLED ? [['premium', () => (h.token = null)] as [string, () => unknown]] : []),
   ])('is unavailable without %s', async (_name, withhold) => {
     withhold();
     h.viewSettings.annotationToolbarItems = ['contextdictionary'];
@@ -690,9 +691,9 @@ describe('the X-Ray tool', () => {
     expect(h.notebook.setNotebookActiveTab).toHaveBeenCalledWith('xray');
   });
 
-  test.each([
+  test.each<[string, () => unknown]>([
     ['an OpenAI-compatible translator', () => (h.contextTranslator = undefined)],
-    ['premium', () => (h.token = null)],
+    ...(PURCHASES_ENABLED ? [['premium', () => (h.token = null)] as [string, () => unknown]] : []),
   ])('is unavailable without %s', async (_name, withhold) => {
     withhold();
     h.viewSettings.annotationToolbarItems = ['xray'];

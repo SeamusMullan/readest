@@ -79,6 +79,7 @@ import { useCustomFontStore } from '@/store/customFontStore';
 import { createFileSyncProvider } from '@/services/sync/file/providerRegistry';
 import type { Book } from '@/types/book';
 import type { CustomFont } from '@/styles/fonts';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const makeBook = (hash: string): Book => ({
   hash,
@@ -425,10 +426,13 @@ describe('getReadyFileSyncBackends', () => {
     expect(getReadyFileSyncBackends(settings)).toEqual(['webdav', 'gdrive']);
   });
 
-  test('excludes everything when the plan gate pauses third-party sync', () => {
-    setCachedUserPlan('free');
-    expect(getReadyFileSyncBackends(settings)).toEqual([]);
-  });
+  test.skipIf(!PURCHASES_ENABLED)(
+    'excludes everything when the plan gate pauses third-party sync',
+    () => {
+      setCachedUserPlan('free');
+      expect(getReadyFileSyncBackends(settings)).toEqual([]);
+    },
+  );
 
   test('rules icloud out off Apple platforms (canBackendRun false)', () => {
     expect(canBackendRun('icloud')).toBe(false);

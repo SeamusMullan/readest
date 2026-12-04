@@ -17,6 +17,7 @@ import { render, cleanup, screen, fireEvent } from '@testing-library/react';
 import LangPanel from '@/components/settings/LangPanel';
 import { saveViewSettings } from '@/helpers/settings';
 import type { Book, BookFormat, ViewSettings } from '@/types/book';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const state = vi.hoisted(() => ({
   format: 'EPUB' as BookFormat,
@@ -184,7 +185,7 @@ describe('LangPanel — Custom Translators premium gate', () => {
     cleanup();
   });
 
-  it('sends a signed-out reader to sign in', () => {
+  it.skipIf(!PURCHASES_ENABLED)('sends a signed-out reader to sign in', () => {
     render(<LangPanel bookKey='book-1' onRegisterReset={vi.fn()} />);
 
     expect(getCustomTranslatorsRow().textContent).toContain('Premium');
@@ -192,7 +193,7 @@ describe('LangPanel — Custom Translators premium gate', () => {
     expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
   });
 
-  it('sends a free user to the plans page', () => {
+  it.skipIf(!PURCHASES_ENABLED)('sends a free user to the plans page', () => {
     state.token = sessionToken({ plan: 'free' });
     state.user = { id: 'u' };
 

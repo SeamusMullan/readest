@@ -35,6 +35,7 @@ vi.mock('@/services/tts/voicePreview', () => ({
 
 import { TTSUtils } from '@/services/tts/TTSUtils';
 import TTSVoicesPage from '@/components/settings/TTSVoicesPage';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const VOICES: Record<string, TTSVoicesGroup[]> = {
   en: [
@@ -147,14 +148,17 @@ describe('TTSVoicesPage', () => {
     expect(TTSUtils.getDefaultVoice('en')?.voiceId).toBe('en-GB-RyanNeural');
   });
 
-  it('a voice the plan lacks can be previewed but leads to the plans to be chosen', async () => {
-    renderPage();
-    fireEvent.click(await screen.findByText('Ethan'));
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/user/));
-    expect(TTSUtils.getDefaultVoice('en')).toBeNull();
-    fireEvent.click(screen.getByLabelText('Preview Ethan'));
-    await waitFor(() => expect(state.play).toHaveBeenCalled());
-  });
+  it.skipIf(!PURCHASES_ENABLED)(
+    'a voice the plan lacks can be previewed but leads to the plans to be chosen',
+    async () => {
+      renderPage();
+      fireEvent.click(await screen.findByText('Ethan'));
+      expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/user/));
+      expect(TTSUtils.getDefaultVoice('en')).toBeNull();
+      fireEvent.click(screen.getByLabelText('Preview Ethan'));
+      await waitFor(() => expect(state.play).toHaveBeenCalled());
+    },
+  );
 
   it('from the library, a preview reads a sample in the voice’s own language', async () => {
     renderPage();
@@ -256,19 +260,22 @@ describe('TTSVoicesPage', () => {
     expect((screen.getByLabelText('Filter voices') as HTMLInputElement).value).toBe('');
   });
 
-  it('the filter and the gender tab narrow the list together', async () => {
-    renderPage();
-    await screen.findByText('Heart');
-    fireEvent.click(screen.getByRole('radio', { name: 'Female' }));
-    fireEvent.change(screen.getByLabelText('Filter voices'), { target: { value: 'ethan' } });
-    expect(screen.queryByText('Ethan')).toBeNull();
-    expect(screen.getByText('No voices match this filter')).toBeTruthy();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'the filter and the gender tab narrow the list together',
+    async () => {
+      renderPage();
+      await screen.findByText('Heart');
+      fireEvent.click(screen.getByRole('radio', { name: 'Female' }));
+      fireEvent.change(screen.getByLabelText('Filter voices'), { target: { value: 'ethan' } });
+      expect(screen.queryByText('Ethan')).toBeNull();
+      expect(screen.getByText('No voices match this filter')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'All' }));
-    expect(screen.getByText('Ethan')).toBeTruthy();
-  });
+      fireEvent.click(screen.getByRole('radio', { name: 'All' }));
+      expect(screen.getByText('Ethan')).toBeTruthy();
+    },
+  );
 
-  it('switching engines resets the gender filter to all', async () => {
+  it.skipIf(!PURCHASES_ENABLED)('switching engines resets the gender filter to all', async () => {
     renderPage();
     await screen.findByText('Heart');
     fireEvent.click(screen.getByRole('radio', { name: 'Female' }));
@@ -279,19 +286,22 @@ describe('TTSVoicesPage', () => {
     expect(screen.getByRole('radio', { name: 'All' }).getAttribute('aria-checked')).toBe('true');
   });
 
-  it('reports the engine on show when it leaves, and starts on the one it is given', async () => {
-    const onLeave = vi.fn();
-    renderPage({ onLeave });
-    await screen.findByText('Heart');
-    pickEngine('Readest Voice');
-    const shown = engineSelect().value;
-    fireEvent.click(screen.getByText('Ethan'));
-    expect(onLeave).toHaveBeenCalledWith(shown);
-    cleanup();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'reports the engine on show when it leaves, and starts on the one it is given',
+    async () => {
+      const onLeave = vi.fn();
+      renderPage({ onLeave });
+      await screen.findByText('Heart');
+      pickEngine('Readest Voice');
+      const shown = engineSelect().value;
+      fireEvent.click(screen.getByText('Ethan'));
+      expect(onLeave).toHaveBeenCalledWith(shown);
+      cleanup();
 
-    renderPage({ initialSection: shown });
-    expect(await screen.findByText('Heart')).toBeTruthy();
-    expect(screen.queryByText('Ryan')).toBeNull();
-    expect(engineSelect().selectedOptions[0]!.text).toBe('Readest Voice');
-  });
+      renderPage({ initialSection: shown });
+      expect(await screen.findByText('Heart')).toBeTruthy();
+      expect(screen.queryByText('Ryan')).toBeNull();
+      expect(engineSelect().selectedOptions[0]!.text).toBe('Readest Voice');
+    },
+  );
 });

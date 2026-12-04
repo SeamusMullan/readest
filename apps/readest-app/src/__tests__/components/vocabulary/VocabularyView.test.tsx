@@ -16,6 +16,7 @@ import type {
 } from '@/services/vocabulary/types';
 import type { Book } from '@/types/book';
 import { eventDispatcher } from '@/utils/event';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const FIELDS = ['Front', 'Back', 'Word', 'Language', 'Entry'];
 const saveFile = vi.fn(async () => true);
@@ -1426,38 +1427,44 @@ describe('VocabularyView Anki link', () => {
     dispatch.mockRestore();
   });
 
-  it('does not pull on open without access, or for a free account', async () => {
-    anki.ankiStatus.mockResolvedValue({ installed: true, granted: false });
-    renderWithMenu();
-    await syncButton();
-    await settle();
-    cleanup();
-    anki.ankiStatus.mockResolvedValue({ installed: true, granted: true });
-    account.plan = 'free';
-    renderWithMenu();
-    await syncButton();
-    await settle();
-    expect(anki.ankiListDecks).not.toHaveBeenCalled();
-    expect(anki.ankiRequestPermission).not.toHaveBeenCalled();
-  });
-
-  it('pulls once on open when the plan arrives after AnkiDroid answers', async () => {
-    account.plan = undefined;
-    const view = renderWithMenu();
-    await syncButton();
-    await settle();
-    expect(anki.ankiListDecks).not.toHaveBeenCalled();
-    account.plan = 'plus';
-    for (let i = 0; i < 2; i++) {
-      view.rerender(
-        <DropdownProvider>
-          <VocabularyView />
-        </DropdownProvider>,
-      );
+  it.skipIf(!PURCHASES_ENABLED)(
+    'does not pull on open without access, or for a free account',
+    async () => {
+      anki.ankiStatus.mockResolvedValue({ installed: true, granted: false });
+      renderWithMenu();
+      await syncButton();
       await settle();
-    }
-    expect(anki.ankiListDecks).toHaveBeenCalledTimes(1);
-  });
+      cleanup();
+      anki.ankiStatus.mockResolvedValue({ installed: true, granted: true });
+      account.plan = 'free';
+      renderWithMenu();
+      await syncButton();
+      await settle();
+      expect(anki.ankiListDecks).not.toHaveBeenCalled();
+      expect(anki.ankiRequestPermission).not.toHaveBeenCalled();
+    },
+  );
+
+  it.skipIf(!PURCHASES_ENABLED)(
+    'pulls once on open when the plan arrives after AnkiDroid answers',
+    async () => {
+      account.plan = undefined;
+      const view = renderWithMenu();
+      await syncButton();
+      await settle();
+      expect(anki.ankiListDecks).not.toHaveBeenCalled();
+      account.plan = 'plus';
+      for (let i = 0; i < 2; i++) {
+        view.rerender(
+          <DropdownProvider>
+            <VocabularyView />
+          </DropdownProvider>,
+        );
+        await settle();
+      }
+      expect(anki.ankiListDecks).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('reads AnkiDroid status again on every sync', async () => {
     renderWithMenu();
@@ -1471,19 +1478,22 @@ describe('VocabularyView Anki link', () => {
     expect(anki.ankiStatus).toHaveBeenCalledTimes(3);
   });
 
-  it('sends a free account to the plans page instead of syncing', async () => {
-    account.plan = 'free';
-    renderWithMenu();
-    const sync = await syncButton();
-    expect(sync.textContent).not.toContain('Premium');
-    fireEvent.click(sync);
-    expect(push).toHaveBeenCalledWith(expect.stringContaining('/user?redirect='));
-    openMenu('More');
-    expect(screen.getByRole('menuitem', { name: /Import Anki Deck/ }).textContent).toContain(
-      'Premium',
-    );
-    expect(anki.ankiStatus).toHaveBeenCalledTimes(1);
-  });
+  it.skipIf(!PURCHASES_ENABLED)(
+    'sends a free account to the plans page instead of syncing',
+    async () => {
+      account.plan = 'free';
+      renderWithMenu();
+      const sync = await syncButton();
+      expect(sync.textContent).not.toContain('Premium');
+      fireEvent.click(sync);
+      expect(push).toHaveBeenCalledWith(expect.stringContaining('/user?redirect='));
+      openMenu('More');
+      expect(screen.getByRole('menuitem', { name: /Import Anki Deck/ }).textContent).toContain(
+        'Premium',
+      );
+      expect(anki.ankiStatus).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('imports a deck from the menu, bringing a mature new word in as Mastered', async () => {
     const dispatch = vi.spyOn(eventDispatcher, 'dispatch');
@@ -1561,7 +1571,7 @@ describe('VocabularyView Anki link', () => {
     expect((saveFile.mock.calls[0] as unknown as [string])[0]).toBe('readest-vocabulary-anki.txt');
   });
 
-  it('gates the Anki file export behind premium', () => {
+  it.skipIf(!PURCHASES_ENABLED)('gates the Anki file export behind premium', () => {
     appService.isAndroidApp = false;
     account.plan = 'free';
     renderWithMenu();

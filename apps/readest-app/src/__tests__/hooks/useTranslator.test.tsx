@@ -42,6 +42,7 @@ import {
   isTranslatorAvailable,
 } from '@/services/translators';
 import type { CustomTranslator } from '@/types/translation';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const encode = (part: object) => Buffer.from(JSON.stringify(part)).toString('base64url');
 const sessionToken = (claims: object) => `${encode({ alg: 'none' })}.${encode(claims)}.sig`;
@@ -120,14 +121,17 @@ describe('custom translators in the registry and useTranslator', () => {
     expect(isTranslatorAvailable(builtIn, true, false)).toBe(true);
   });
 
-  it('falls back to a built-in translator for a free user who picked a custom one', async () => {
-    auth.token = sessionToken({ plan: 'free' });
-    const { result } = renderHook(() => useTranslator({ provider: 'custom:llm' }));
-    await waitFor(() => expect(result.current.translator).toBeDefined());
-    expect(result.current.translator!.name.startsWith('custom:')).toBe(false);
-  });
+  it.skipIf(!PURCHASES_ENABLED)(
+    'falls back to a built-in translator for a free user who picked a custom one',
+    async () => {
+      auth.token = sessionToken({ plan: 'free' });
+      const { result } = renderHook(() => useTranslator({ provider: 'custom:llm' }));
+      await waitFor(() => expect(result.current.translator).toBeDefined());
+      expect(result.current.translator!.name.startsWith('custom:')).toBe(false);
+    },
+  );
 
-  it('falls back to a built-in translator when signed out', async () => {
+  it.skipIf(!PURCHASES_ENABLED)('falls back to a built-in translator when signed out', async () => {
     auth.token = null;
     const { result } = renderHook(() => useTranslator({ provider: 'custom:llm' }));
     await waitFor(() => expect(result.current.translator).toBeDefined());

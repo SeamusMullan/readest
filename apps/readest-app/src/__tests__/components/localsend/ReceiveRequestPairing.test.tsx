@@ -29,6 +29,7 @@ vi.mock('@/hooks/useQuotaStats', () => ({ useQuotaStats: () => quota }));
 
 import ReceiveRequestDialog from '@/components/localsend/ReceiveRequestDialog';
 import en from '../../../../public/locales/en/translation.json';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const request = {
   sessionId: 's1',
@@ -64,16 +65,19 @@ describe('ReceiveRequestDialog pairing opt-in', () => {
     expect(screen.queryAllByRole('radio')).toHaveLength(0);
   });
 
-  it('keeps the locked box at full opacity rather than marking it disabled', () => {
-    renderDialog();
-    expect(screen.getByText('Premium')).toBeTruthy();
-    const box = document.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
-    expect(box).not.toBeNull();
-    // `disabled` is what triggers daisyUI's opacity:.2 washout.
-    expect(box!.disabled).toBe(false);
-    expect(box!.checked).toBe(false);
-    expect(box!.className).toContain('border-base-content/45');
-  });
+  it.skipIf(!PURCHASES_ENABLED)(
+    'keeps the locked box at full opacity rather than marking it disabled',
+    () => {
+      renderDialog();
+      expect(screen.getByText('Premium')).toBeTruthy();
+      const box = document.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
+      expect(box).not.toBeNull();
+      // `disabled` is what triggers daisyUI's opacity:.2 washout.
+      expect(box!.disabled).toBe(false);
+      expect(box!.checked).toBe(false);
+      expect(box!.className).toContain('border-base-content/45');
+    },
+  );
 
   it('passes the book count to the title so i18next can pluralise it', () => {
     renderDialog();

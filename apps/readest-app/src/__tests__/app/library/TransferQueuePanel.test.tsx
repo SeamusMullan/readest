@@ -8,6 +8,7 @@ import { useSettingsStore } from '@/store/settingsStore';
 import { transferManager } from '@/services/transferManager';
 import { useTransferStore } from '@/store/transferStore';
 import { setCachedUserPlan } from '@/services/sync/cloudSyncProvider';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 vi.mock('@/hooks/useTranslation', () => ({
   useTranslation: () => (text: string) => text,
@@ -118,7 +119,7 @@ describe('TransferQueuePanel Download All', () => {
     expect(screen.queryByLabelText('Download All')).toBeNull();
   });
 
-  it('is hidden when the only file provider is paused', () => {
+  it.skipIf(!PURCHASES_ENABLED)('is hidden when the only file provider is paused', () => {
     withSettings({
       readestCloud: { enabled: false },
       s3: { enabled: true },

@@ -76,6 +76,7 @@ import { canAskAIForHint } from '@/services/vocabulary/hintSources';
 import { TTSController } from '@/services/tts/TTSController';
 import { useCustomTranslatorStore } from '@/store/customTranslatorStore';
 import { useCustomDictionaryStore } from '@/store/customDictionaryStore';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const base64url = (value: object) =>
   btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -155,7 +156,7 @@ describe('premium gates of user-configured endpoints while the session cannot re
     expect(await customTTSReady()).toBe(true);
   });
 
-  it('keeps them closed for a free account', async () => {
+  it.skipIf(!PURCHASES_ENABLED)('keeps them closed for a free account', async () => {
     localStorage.setItem('token', storedToken('free'));
     expect(await lookupBank()).toEqual({ ok: false, reason: 'unsupported' });
     expect(mocks.lookupInContext).not.toHaveBeenCalled();
@@ -163,7 +164,7 @@ describe('premium gates of user-configured endpoints while the session cannot re
     expect(await customTTSReady()).toBe(false);
   });
 
-  it('keeps them closed once signed out', async () => {
+  it.skipIf(!PURCHASES_ENABLED)('keeps them closed once signed out', async () => {
     expect(await lookupBank()).toEqual({ ok: false, reason: 'unsupported' });
     expect(await canAskAIForHint()).toBe(false);
     expect(await customTTSReady()).toBe(false);

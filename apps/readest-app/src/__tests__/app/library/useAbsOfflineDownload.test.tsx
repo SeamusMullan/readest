@@ -4,6 +4,7 @@ import { renderHook } from '@testing-library/react';
 
 import type { Book } from '@/types/book';
 import type { UserPlan } from '@/types/quota';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const state = vi.hoisted(() => ({
   user: { id: 'u1' } as { id: string } | null,
@@ -50,7 +51,7 @@ describe('useAbsOfflineDownload', () => {
     expect(queueAbsOfflineDownload).toHaveBeenCalledWith(book, 1);
   });
 
-  it('routes a free user to the upgrade page', () => {
+  it.skipIf(!PURCHASES_ENABLED)('routes a free user to the upgrade page', () => {
     const { result } = renderHook(() => useAbsOfflineDownload());
 
     expect(result.current.offlinePremiumLabel).toBe('Premium');
@@ -60,7 +61,7 @@ describe('useAbsOfflineDownload', () => {
     expect(navigateToProfile).toHaveBeenCalled();
   });
 
-  it('routes a signed-out user to sign in', () => {
+  it.skipIf(!PURCHASES_ENABLED)('routes a signed-out user to sign in', () => {
     state.user = null;
     state.plan = undefined;
     const { result } = renderHook(() => useAbsOfflineDownload());
@@ -83,14 +84,17 @@ describe('useAbsOfflineDownload', () => {
     expect(queueAbsOfflineDownload).toHaveBeenCalledWith(other, 1);
   });
 
-  it('routes a free user to the upgrade page once for a bulk download', () => {
-    const { result } = renderHook(() => useAbsOfflineDownload());
+  it.skipIf(!PURCHASES_ENABLED)(
+    'routes a free user to the upgrade page once for a bulk download',
+    () => {
+      const { result } = renderHook(() => useAbsOfflineDownload());
 
-    result.current.handleBooksOfflineDownload([book, { ...book, hash: 'h2' }]);
+      result.current.handleBooksOfflineDownload([book, { ...book, hash: 'h2' }]);
 
-    expect(queueAbsOfflineDownload).not.toHaveBeenCalled();
-    expect(navigateToProfile).toHaveBeenCalledTimes(1);
-  });
+      expect(queueAbsOfflineDownload).not.toHaveBeenCalled();
+      expect(navigateToProfile).toHaveBeenCalledTimes(1);
+    },
+  );
 
   it('shows no Premium label while a signed-in plan is still loading', () => {
     state.plan = undefined;

@@ -40,6 +40,7 @@ vi.mock('@/services/environment', async (importOriginal) => ({
 vi.mock('@/app/opds/components/CatalogManager', () => ({ CatalogManager: () => null }));
 
 import IntegrationsPanel from '@/components/settings/IntegrationsPanel';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const premiumRows = ['Google Drive', 'WebDAV', 'S3 Storage', 'OneDrive', 'iCloud'];
 
@@ -49,7 +50,7 @@ afterEach(() => {
   auth.user = null;
 });
 
-describe('IntegrationsPanel premium cloud-sync rows', () => {
+describe.skipIf(!PURCHASES_ENABLED)('IntegrationsPanel premium cloud-sync rows', () => {
   it.each(premiumRows)('opens sign-in directly for %s when signed out', (title) => {
     render(<IntegrationsPanel />);
     fireEvent.click(screen.getByRole('button', { name: title }));

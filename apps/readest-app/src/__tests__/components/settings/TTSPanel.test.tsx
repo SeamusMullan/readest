@@ -116,6 +116,7 @@ import { playVoicePreview } from '@/services/tts/voicePreview';
 import { useSettingsStore } from '@/store/settingsStore';
 import { TTSUtils } from '@/services/tts/TTSUtils';
 import TTSPanel from '@/components/settings/TTSPanel';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 describe('TTSPanel voice library row', () => {
   beforeEach(() => {
@@ -172,65 +173,77 @@ describe('TTSPanel sign-in round trip from the voice library', () => {
 
   afterEach(cleanup);
 
-  it('a locked voice leaves for sign-in; coming back reopens the voice library, once', async () => {
-    const { unmount } = await openVoiceLibrary();
-    fireEvent.click(screen.getByText('Ethan'));
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
-    unmount();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'a locked voice leaves for sign-in; coming back reopens the voice library, once',
+    async () => {
+      const { unmount } = await openVoiceLibrary();
+      fireEvent.click(screen.getByText('Ethan'));
+      expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+      unmount();
 
-    const back = mount();
-    await expectVoiceLibrary();
-    back.unmount();
+      const back = mount();
+      await expectVoiceLibrary();
+      back.unmount();
 
-    // A later open of Settings starts on the panel again.
-    mount();
-    await expectPanel();
-  });
+      // A later open of Settings starts on the panel again.
+      mount();
+      await expectPanel();
+    },
+  );
 
-  it('a Readest Voice preview signed out comes back to the voice library too', async () => {
-    const { unmount } = await openVoiceLibrary();
-    fireEvent.click(screen.getByLabelText('Preview Heart'));
-    expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
-    unmount();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'a Readest Voice preview signed out comes back to the voice library too',
+    async () => {
+      const { unmount } = await openVoiceLibrary();
+      fireEvent.click(screen.getByLabelText('Preview Heart'));
+      expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth/));
+      unmount();
 
-    mount();
-    await expectVoiceLibrary();
-  });
+      mount();
+      await expectVoiceLibrary();
+    },
+  );
 
-  it('coming back shows the engine that was on show, for that visit only', async () => {
-    const { unmount } = await openVoiceLibrary();
-    const select = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
-    const readest = [...select.options].find((o) => o.text === 'Readest Voice')!;
-    fireEvent.change(select, { target: { value: readest.value } });
-    fireEvent.click(screen.getByText('Ethan'));
-    unmount();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'coming back shows the engine that was on show, for that visit only',
+    async () => {
+      const { unmount } = await openVoiceLibrary();
+      const select = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
+      const readest = [...select.options].find((o) => o.text === 'Readest Voice')!;
+      fireEvent.change(select, { target: { value: readest.value } });
+      fireEvent.click(screen.getByText('Ethan'));
+      unmount();
 
-    mount();
-    await expectVoiceLibrary();
-    await screen.findByText('Ethan');
-    const restored = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
-    expect(restored.selectedOptions[0]!.text).toBe('Readest Voice');
-    expect(screen.queryByText('Aria')).toBeNull();
+      mount();
+      await expectVoiceLibrary();
+      await screen.findByText('Ethan');
+      const restored = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
+      expect(restored.selectedOptions[0]!.text).toBe('Readest Voice');
+      expect(screen.queryByText('Aria')).toBeNull();
 
-    // Back ends that visit: the next one starts on every engine again.
-    fireEvent.click(screen.getByText('TTS'));
-    fireEvent.click(await screen.findByText('Voice Library'));
-    await screen.findByText('Ethan');
-    const reopened = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
-    expect(reopened.selectedOptions[0]!.text, 'reopens on All').toBe('All');
-  });
+      // Back ends that visit: the next one starts on every engine again.
+      fireEvent.click(screen.getByText('TTS'));
+      fireEvent.click(await screen.findByText('Voice Library'));
+      await screen.findByText('Ethan');
+      const reopened = screen.getByLabelText('Voice Engine') as HTMLSelectElement;
+      expect(reopened.selectedOptions[0]!.text, 'reopens on All').toBe('All');
+    },
+  );
 
-  it('a preview that plays stays on the page, so a later open starts on the panel', async () => {
-    state.user = { id: 'u' };
-    const { unmount } = await openVoiceLibrary();
-    fireEvent.click(screen.getByLabelText('Preview Aria'));
-    await waitFor(() => expect(playVoicePreview).toHaveBeenCalled());
-    expect(state.push).not.toHaveBeenCalled();
-    unmount();
+  it.skipIf(!PURCHASES_ENABLED)(
+    'a preview that plays stays on the page, so a later open starts on the panel',
+    async () => {
+      state.user = { id: 'u' };
+      const { unmount } = await openVoiceLibrary();
+      fireEvent.click(screen.getByLabelText('Preview Aria'));
+      await waitFor(() => expect(playVoicePreview).toHaveBeenCalled());
+      expect(state.push).not.toHaveBeenCalled();
+      unmount();
 
-    mount();
-    await expectPanel();
-  });
+      mount();
+      await expectPanel();
+    },
+  );
 });
 
 describe('TTSPanel inline reading annotations', () => {
@@ -306,14 +319,14 @@ describe('TTSPanel custom TTS services premium gate', () => {
 
   afterEach(cleanup);
 
-  it('sends a signed-out reader to sign in', () => {
+  it.skipIf(!PURCHASES_ENABLED)('sends a signed-out reader to sign in', () => {
     render(<TTSPanel bookKey='book-1' onRegisterReset={vi.fn()} />);
     expect(getCustomServicesRow().textContent).toContain('Premium');
     fireEvent.click(getCustomServicesRow());
     expect(state.push).toHaveBeenCalledWith(expect.stringMatching(/^\/auth\?redirect=/));
   });
 
-  it('sends a free user to the plans page', () => {
+  it.skipIf(!PURCHASES_ENABLED)('sends a free user to the plans page', () => {
     state.token = sessionToken({ plan: 'free' });
     state.user = { id: 'u' };
     render(<TTSPanel bookKey='book-1' onRegisterReset={vi.fn()} />);

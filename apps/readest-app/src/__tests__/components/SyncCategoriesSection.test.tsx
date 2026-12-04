@@ -34,6 +34,7 @@ vi.mock('@/utils/settingsSync', () => ({
 }));
 
 import { SyncCategoriesSection } from '@/app/user/components/SyncCategoriesSection';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const base = {
   version: 1,
@@ -234,45 +235,51 @@ describe('SyncCategoriesSection', () => {
     expect(row('Dictionaries').closest('li')!.textContent).not.toContain('Readest Cloud');
   });
 
-  test('shows Local only when no cloud sync provider is active and paused notice when third-party is paused', () => {
-    useSettingsStore.setState({
-      settings: { ...base, readestCloud: { enabled: false } },
-    } as never);
-    renderSection();
+  test.skipIf(!PURCHASES_ENABLED)(
+    'shows Local only when no cloud sync provider is active and paused notice when third-party is paused',
+    () => {
+      useSettingsStore.setState({
+        settings: { ...base, readestCloud: { enabled: false } },
+      } as never);
+      renderSection();
 
-    expect(
-      screen.getByText('Not syncing — enable a cloud sync provider in Settings → Integrations'),
-    ).toBeTruthy();
-    expect(row('Books').closest('li')!.textContent).toContain('Local only');
-    expect(row('Dictionaries').closest('li')!.textContent).not.toContain('Local only');
+      expect(
+        screen.getByText('Not syncing — enable a cloud sync provider in Settings → Integrations'),
+      ).toBeTruthy();
+      expect(row('Books').closest('li')!.textContent).toContain('Local only');
+      expect(row('Dictionaries').closest('li')!.textContent).not.toContain('Local only');
 
-    cleanup();
-    useSettingsStore.setState({
-      settings: {
-        ...base,
-        readestCloud: { enabled: false },
-        googleDrive: { enabled: true },
-      },
-    } as never);
-    renderSection('free');
+      cleanup();
+      useSettingsStore.setState({
+        settings: {
+          ...base,
+          readestCloud: { enabled: false },
+          googleDrive: { enabled: true },
+        },
+      } as never);
+      renderSection('free');
 
-    expect(
-      screen.getByText('Paused on Google Drive — upgrade or enable Readest Cloud to resume'),
-    ).toBeTruthy();
-    expect(row('Books').closest('li')!.textContent).toContain('Local only');
-  });
+      expect(
+        screen.getByText('Paused on Google Drive — upgrade or enable Readest Cloud to resume'),
+      ).toBeTruthy();
+      expect(row('Books').closest('li')!.textContent).toContain('Local only');
+    },
+  );
 
-  test('says the third-party provider is paused while Readest Cloud keeps syncing', () => {
-    useSettingsStore.setState({
-      settings: { ...base, readestCloud: { enabled: true }, googleDrive: { enabled: true } },
-    } as never);
-    renderSection('free');
+  test.skipIf(!PURCHASES_ENABLED)(
+    'says the third-party provider is paused while Readest Cloud keeps syncing',
+    () => {
+      useSettingsStore.setState({
+        settings: { ...base, readestCloud: { enabled: true }, googleDrive: { enabled: true } },
+      } as never);
+      renderSection('free');
 
-    expect(
-      screen.getByText('Synced to Readest Cloud; paused on Google Drive — upgrade to resume'),
-    ).toBeTruthy();
-    const booksLi = row('Books').closest('li')!.textContent;
-    expect(booksLi).toContain('Readest Cloud');
-    expect(booksLi).not.toContain('Google Drive');
-  });
+      expect(
+        screen.getByText('Synced to Readest Cloud; paused on Google Drive — upgrade to resume'),
+      ).toBeTruthy();
+      const booksLi = row('Books').closest('li')!.textContent;
+      expect(booksLi).toContain('Readest Cloud');
+      expect(booksLi).not.toContain('Google Drive');
+    },
+  );
 });

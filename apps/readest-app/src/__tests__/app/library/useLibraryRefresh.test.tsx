@@ -34,6 +34,7 @@ import {
 
 vi.mock('@/services/runtimeConfig', () => ({ getRuntimeConfig: () => ({ selfHosted: false }) }));
 import { useLibraryRefresh } from '@/app/library/hooks/useLibraryRefresh';
+import { PURCHASES_ENABLED } from '@/utils/access';
 
 const defaults = DEFAULT_SYSTEM_SETTINGS as SystemSettings;
 beforeEach(() => {
@@ -87,16 +88,19 @@ for (const [stage, fullRefresh] of [false, true].entries()) {
       expect(h.pull).toHaveBeenCalledWith(fullRefresh, true);
     });
 
-    it('prompts for sign-in when the only file backend is paused by the plan gate', async () => {
-      setCachedUserPlan('free');
-      const settings = useSettingsStore.getState().settings;
-      useSettingsStore.setState({
-        settings: { ...settings, webdav: { ...settings.webdav, enabled: true } },
-      });
-      await refresh();
-      expect(h.login).toHaveBeenCalledWith(h.router);
-      expect(h.pull).not.toHaveBeenCalled();
-    });
+    it.skipIf(!PURCHASES_ENABLED)(
+      'prompts for sign-in when the only file backend is paused by the plan gate',
+      async () => {
+        setCachedUserPlan('free');
+        const settings = useSettingsStore.getState().settings;
+        useSettingsStore.setState({
+          settings: { ...settings, webdav: { ...settings.webdav, enabled: true } },
+        });
+        await refresh();
+        expect(h.login).toHaveBeenCalledWith(h.router);
+        expect(h.pull).not.toHaveBeenCalled();
+      },
+    );
 
     it('refreshes OPDS even when a configured file backend is paused', async () => {
       setCachedUserPlan('free');
